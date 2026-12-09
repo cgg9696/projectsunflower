@@ -192,7 +192,7 @@
 
       @media (max-width:900px){
         .head-logo img{height:76px}
-        .head-nav a{display:none}
+        .head-nav a:not(.btn){display:none}
         .hero{padding:56px 0 64px}
         .hero-grid{grid-template-columns:1fr;gap:44px}
         .hero-rail .r1{height:260px}
@@ -209,6 +209,23 @@
         html{scroll-behavior:auto}
         .hero .tagline .swap{transition:none}
       }
+
+      /* ---------- MODALS ---------- */
+      .modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,22,30,.6)}
+      .modal[hidden]{display:none}
+      .modal-card{position:relative;width:100%;max-width:640px;max-height:88vh;overflow:auto;background:#fff;border-radius:18px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+      .modal-card--wide{max-width:760px;padding:54px 18px 18px}
+      .modal-close{position:absolute;top:10px;right:10px;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font-size:1.2rem;line-height:1;cursor:pointer}
+      .modal-close:hover{border-color:var(--ink)}
+      .modal-card h3{margin:0 0 8px;font-size:1.35rem}
+      .modal-card p{margin:0 0 16px;color:var(--muted)}
+      .modal-email{font-size:1.1rem;font-weight:600;color:var(--ink);word-break:break-all}
+      .modal-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+      .modal-frame{width:100%;height:72vh;border:0;border-radius:12px}
+      @media (max-width:900px){
+        .modal-card{padding:22px}
+        .modal-frame{height:76vh}
+      }
     </style>
   </head>
   <body>
@@ -221,7 +238,7 @@
           <a href="#gallery">Gallery</a>
           <a href="#what-we-do">What we do</a>
           <a href="#get-involved">Get involved</a>
-          <a class="btn" href="mailto:projectsunflowerbham@gmail.com" style="display:inline-flex;color:#fff;padding:10px 22px">Reach Out</a>
+          <a class="btn" id="reachOutBtn" href="mailto:projectsunflowerbham@gmail.com" style="display:inline-flex;color:#fff;padding:10px 22px">Reach Out</a>
         </nav>
       </div>
     </header>
@@ -523,6 +540,102 @@
             b.classList.remove('swap-out');
           }, 300);
         }, 2000);
+      })();
+    </script>
+
+    <!-- POPUP FORMS -->
+    <div class="modal" id="formModal" hidden role="dialog" aria-modal="true" aria-label="Get involved form">
+      <div class="modal-card modal-card--wide">
+        <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+        <iframe class="modal-frame" id="formFrame" data-src="https://form.jotform.com/projectsunflowerbham/get-involved-with-project-sunflower" title="Get involved with Project Sunflower"></iframe>
+      </div>
+    </div>
+
+    <div class="modal" id="reachModal" hidden role="dialog" aria-modal="true" aria-label="Reach out">
+      <div class="modal-card">
+        <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+        <h3>Reach out</h3>
+        <p>Write to us at</p>
+        <p class="modal-email">projectsunflowerbham@gmail.com</p>
+        <div class="modal-actions">
+          <button class="btn" type="button" id="reachCopyBtn">Copy email</button>
+          <a class="btn" href="mailto:projectsunflowerbham@gmail.com" style="background:var(--purple)">Open in mail app</a>
+        </div>
+        <p style="margin-top:14px"><span id="reachCopiedMsg" hidden>Copied.</span></p>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var formModal = document.getElementById('formModal');
+        var formFrame = document.getElementById('formFrame');
+        var reachModal = document.getElementById('reachModal');
+        var lastFocus = null;
+
+        function openModal(modal) {
+          lastFocus = document.activeElement;
+          modal.hidden = false;
+          document.body.style.overflow = 'hidden';
+          var closeBtn = modal.querySelector('.modal-close');
+          if (closeBtn) closeBtn.focus();
+        }
+        function closeModal(modal) {
+          modal.hidden = true;
+          document.body.style.overflow = '';
+          if (lastFocus && lastFocus.focus) lastFocus.focus();
+        }
+        function wireModal(modal) {
+          modal.addEventListener('click', function (e) {
+            if (e.target === modal || e.target.hasAttribute('data-close')) closeModal(modal);
+          });
+        }
+        wireModal(formModal);
+        wireModal(reachModal);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (!formModal.hidden) closeModal(formModal);
+            if (!reachModal.hidden) closeModal(reachModal);
+          }
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('a[href*="form.jotform.com"]'), function (a) {
+          a.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (!formFrame.getAttribute('src')) formFrame.setAttribute('src', formFrame.getAttribute('data-src'));
+            openModal(formModal);
+          });
+        });
+
+        var reachBtn = document.getElementById('reachOutBtn');
+        if (reachBtn) {
+          reachBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            openModal(reachModal);
+          });
+        }
+
+        var copyBtn = document.getElementById('reachCopyBtn');
+        var copiedMsg = document.getElementById('reachCopiedMsg');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', function () {
+            var email = 'projectsunflowerbham@gmail.com';
+            function done() {
+              copiedMsg.hidden = false;
+              copyBtn.textContent = 'Copied';
+              setTimeout(function () { copiedMsg.hidden = true; copyBtn.textContent = 'Copy email'; }, 2600);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(email).then(done).catch(function () { fallback(); });
+            } else { fallback(); }
+            function fallback() {
+              var ta = document.createElement('textarea');
+              ta.value = email; ta.style.position = 'fixed'; ta.style.opacity = '0';
+              document.body.appendChild(ta); ta.select();
+              try { document.execCommand('copy'); done(); } catch (e) {}
+              document.body.removeChild(ta);
+            }
+          });
+        }
       })();
     </script>
   </body>
